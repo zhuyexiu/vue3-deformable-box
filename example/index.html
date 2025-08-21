@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>vue3-deformable-box 示例</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background-color: #f5f5f5;
+    }
+    
+    .container {
+      width: 800px;
+      height: 600px;
+      position: relative;
+      border: 2px solid #333;
+      background-color: white;
+      margin: 0 auto;
+    }
+    
+    .controls {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    .controls button {
+      margin: 0 10px;
+      padding: 10px 20px;
+      font-size: 14px;
+      cursor: pointer;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+    
+    .controls button:hover {
+      background-color: #0056b3;
+    }
+    
+    .info {
+      text-align: center;
+      margin-top: 20px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="controls">
+      <button @click="addBox">添加盒子</button>
+      <button @click="clearBoxes">清空盒子</button>
+      <button @click="toggleAllowFlip" :style="{ backgroundColor: allowFlip ? '#28a745' : '#dc3545' }">
+        翻面: {{ allowFlip ? '允许' : '禁止' }}
+      </button>
+      <button @click="toggleAllowOverlap" :style="{ backgroundColor: allowOverlap ? '#28a745' : '#dc3545' }">
+        重叠: {{ allowOverlap ? '允许' : '禁止' }}
+      </button>
+      <button @click="toggleCoordUnit" :style="{ backgroundColor: coordUnit === 'px' ? '#28a745' : '#17a2b8' }">
+        单位: {{ coordUnit === 'px' ? '像素' : '百分比' }}
+      </button>
+    </div>
+   
+   <div class="container">
+     <deformable-box 
+       v-model="boxes"
+       :allow-flip="allowFlip"
+       :allow-overlap="allowOverlap"
+       :coord-unit="coordUnit"
+       @box-move="handleBoxMove"
+       @box-resize="handleBoxResize"
+       @box-select="handleBoxSelect"
+     >
+       <template #box-0="{ box, boxIndex, boxBounds }">
+         <div class="custom-content">
+           <h3>盒子 {{ boxIndex + 1 }}</h3>
+           <p>这是自定义内容</p>
+         </div>
+       </template>
+     </deformable-box>
+   </div>
+   
+   <div class="info">
+     <p>拖拽盒子主体可以移动整个盒子</p>
+     <p>拖拽角落控制点可以变形盒子</p>
+     <p>鼠标悬停时显示边缘控制点</p>
+   </div>
+  </div>
+
+  <!-- 加载组件样式 -->
+  <link rel="stylesheet" href="../dist/style.css">
+  
+  <!-- 先加载 Vue -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- 再加载我们的组件 -->
+  <script src="../dist/vue3-deformable-box.umd.js"></script>
+  
+  <script>
+    const { createApp, ref } = Vue
+    
+    // 检查 Vue3DeformableBox 是否正确加载
+    console.log('Vue3DeformableBox:', Vue3DeformableBox)
+    console.log('DeformableBox:', Vue3DeformableBox.DeformableBox)
+    
+    const DeformableBox = Vue3DeformableBox.DeformableBox || Vue3DeformableBox.default
+
+    if (!DeformableBox) {
+      console.error('DeformableBox 组件加载失败!')
+      alert('DeformableBox 组件加载失败，请检查文件路径')
+    }
+
+    const app = createApp({
+      setup() {
+        const boxes = ref([
+          {
+            corners: [
+              { x: 80, y: 60 },
+              { x: 240, y: 60 },
+              { x: 240, y: 180 },
+              { x: 80, y: 180 }
+            ],
+            fill: 'rgba(0, 170, 255, 0.3)',
+            stroke: '#00EDFF',
+            // 每个box自定义控制点样式
+            cornerHandleSize: 12,
+            cornerHandleColor: '#FF5722',
+            cornerHandleBorderColor: '#D84315',
+            cornerHandleShape: 'round', // 圆形控制点
+            edgeHandleSize: 10,
+            edgeHandleColor: '#9C27B0',
+            edgeHandleBorderColor: '#7B1FA2',
+            edgeHandleShape: 'round' // 圆形控制点
+          },
+          {
+            corners: [
+              { x: 480, y: 120 },
+              { x: 640, y: 120 },
+              { x: 640, y: 240 },
+              { x: 480, y: 240 }
+            ],
+            fill: 'rgba(255, 100, 100, 0.3)',
+            stroke: '#FF6666',
+            cornerHandleSize: 8,
+            cornerHandleColor: '#4CAF50',
+            cornerHandleBorderColor: '#2E7D32',
+            cornerHandleShape: 'square', // 正方形控制点
+            edgeHandleSize: 8,
+            edgeHandleColor: '#2196F3',
+            edgeHandleBorderColor: '#1976D2',
+            edgeHandleShape: 'square' // 正方形控制点
+          }
+        ])
+        
+        const allowFlip = ref(true)
+        const allowOverlap = ref(true)
+        const coordUnit = ref('px')
+        
+        const addBox = () => {
+          const newBox = {
+            corners: coordUnit.value === 'px' ? [
+              { x: 160, y: 300 },
+              { x: 320, y: 300 },
+              { x: 320, y: 420 },
+              { x: 160, y: 420 }
+            ] : [
+              { x: 0.2, y: 0.5 },
+              { x: 0.4, y: 0.5 },
+              { x: 0.4, y: 0.7 },
+              { x: 0.2, y: 0.7 }
+            ],
+            fill: `rgba(${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255}, 0.3)`,
+            stroke: `rgb(${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255})`,
+            cornerHandleSize: Math.random() > 0.5 ? 12 : 8,
+            cornerHandleColor: '#FF9800',
+            cornerHandleBorderColor: '#EF6C00',
+            cornerHandleShape: Math.random() > 0.5 ? 'round' : 'square', // 随机圆形或正方形控制点
+            edgeHandleSize: Math.random() > 0.5 ? 10 : 8,
+            edgeHandleColor: '#3F51B5',
+            edgeHandleBorderColor: '#303F9F',
+            edgeHandleShape: Math.random() > 0.5 ? 'round' : 'square' // 随机圆形或正方形控制点
+          }
+          boxes.value.push(newBox)
+        }
+
+                const clearBoxes = () => {
+          boxes.value = []
+        }
+
+        const toggleAllowFlip = () => {
+          allowFlip.value = !allowFlip.value
+        }
+
+        const toggleAllowOverlap = () => {
+          allowOverlap.value = !allowOverlap.value
+        }
+
+        const toggleCoordUnit = () => {
+          coordUnit.value = coordUnit.value === 'px' ? 'percent' : 'px'
+          // 切换单位时清空盒子，避免坐标混乱
+          boxes.value = []
+        }
+
+        const handleBoxMove = ({ boxIndex, box }) => {
+         console.log('盒子移动:', boxIndex, box)
+       }
+
+       const handleBoxResize = ({ boxIndex, box, type, subIndex }) => {
+         console.log('盒子变形:', boxIndex, box, type, subIndex)
+       }
+
+       const handleBoxSelect = ({ boxIndex, type, subIndex }) => {
+         console.log('盒子选择:', boxIndex, type, subIndex)
+       }
+
+        return {
+          boxes,
+          allowFlip,
+          allowOverlap,
+          coordUnit,
+          addBox,
+          clearBoxes,
+          toggleAllowFlip,
+          toggleAllowOverlap,
+          toggleCoordUnit,
+          handleBoxMove,
+          handleBoxResize,
+          handleBoxSelect
+        }
+      }
+    })
+
+    // 使用 install 函数注册组件
+    if (Vue3DeformableBox && Vue3DeformableBox.install) {
+      Vue3DeformableBox.install(app)
+      console.log('组件已通过 install 函数注册')
+      
+      // 调试：检查已注册的组件
+      console.log('已注册的组件:', Object.keys(app._context.components))
+    }
+    
+    app.mount('#app')
+  </script>
+</body>
+</html>
